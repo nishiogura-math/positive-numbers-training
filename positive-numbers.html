@@ -129,13 +129,15 @@ function makeQuestion(m){
      add(fracText+"<sup>"+exp+"</sup>",value,{type:"fractionPower",baseNum:num,baseDen:den,exponent:exp});
    }
 }else{
-   let x=rnd(-6,6), y=nonzero(-4,4), z=nonzero(-4,4);
+   // 四則混合：暗算しやすく、除法は必ず整数になるようにする。
+   let x=rnd(-9,9), y=nonzero(-6,6), z=nonzero(-6,6);
    let op1=Math.random()<.5?"+":"−", op2=Math.random()<.5?"×":"÷";
-   if(op2==="÷"){z=y*nonzero(-3,3); if(z===0)z=2}
-   ans=op1==="+" ? x + (op2==="×"?y*z:y/z) : x - (op2==="×"?y*z:y/z);
+   if(op2==="÷"){ const divisor=nonzero(-3,3), quotient=nonzero(-3,3); z=divisor; y=divisor*quotient; }
+   const part=op2==="×" ? y*z : y/z;
+   ans=op1==="+" ? x+part : x-part;
    text=signed(x)+" "+op1+" "+signed(y)+" "+op2+" "+signed(z);
  }
- return {text,ans,type:"normal"};
+ return {text,ans,type:mode==="mixed"?"mixed":"normal"};
 }
 function start(m){
  mode=m;index=0;score=0;results=[];
@@ -294,6 +296,19 @@ function makeChoices(q){
        addUnique(-(Math.abs(a)-Math.abs(b)));
      }
    }
+ }else if(q.type==="mixed"){
+   const correct=q.ans; addUnique(correct);
+   const nums=q.text.match(/[+-]\d+/g);
+   if(nums && nums.length===3){
+     const x=parseInt(nums[0],10), y=parseInt(nums[1],10), z=parseInt(nums[2],10);
+     const op1=q.text.includes(" − ")?"−":"+";
+     const op2=q.text.includes(" ÷ ")?"÷":"×";
+     const part=op2==="÷"?y/z:y*z;
+     const left=op1==="+"?x+y:x-y;
+     addUnique(op2==="×"?left*z:left/z);
+     addUnique(op1==="+"?x-part:x+part);
+   }
+   let step=1; while(vals.length<4){ addUnique(correct+step); if(vals.length<4)addUnique(correct-step); step++; }
  }else{
    addUnique(q.ans);
    addUnique(q.ans+1);
@@ -313,7 +328,11 @@ function showQuestion(){
  count.textContent=(index+1)+" / 10";bar.style.width=((index)/10*100)+"%";
  question.innerHTML=questions[index].text;feedback.textContent="";feedback.className="feedback";
  const box=document.getElementById("choices");box.innerHTML="";
- makeChoices(questions[index]).forEach(v=>{
+ let choices=makeChoices(questions[index]);
+ const correct=questions[index].ans;
+ if(!choices.some(v=>Math.abs(Number(v)-Number(correct))<1e-12)) choices[0]=correct;
+ choices.sort(()=>Math.random()-0.5);
+  choices.forEach(v=>{
    const b=document.createElement("button");b.className="choice";b.textContent=v;
    b.addEventListener("click",()=>submitChoice(v));box.appendChild(b);
  });
