@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>平方根 計算練習</title>
+<title>平方根 計算練習 v3.1</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;min-height:100vh;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#f5f8fc;color:#172033}
@@ -107,162 +107,140 @@ function rational(){let n=rand([2,3,5,6,7]),c=rand([1,2,3]),ans=(c===1?"":c)+"�
 function expression(){return addsub()}
 function product(){let n=rand([2,3,5]),a=rand([1,2,3]),ans=term(a*n,n);return{q:fmt(a)+"√"+n+" × √"+n+" ＝ ?",ans,c:uniq(ans,[term(a,n),term(a,n*n),term(a*2,n)])}}
 function mistake(){
-  // 中学生によくある平方根の誤りを幅広く扱う。
-  // 各問題は「正しい答え」をansに固定し、uniq()で正答を必ず4択に含める。
   const questions = [
-    // ① 加法・減法で根号の中を足してしまう
     {
       q:"√2 ＋ √3 ＝ ?",
       ans:"√2 ＋ √3",
-      c:uniq("√2 ＋ √3",["√5","√6","2√5"])
+      choices:["√2 ＋ √3","√5","√6","2√5"]
     },
     {
       q:"√5 − √2 ＝ ?",
       ans:"√5 − √2",
-      c:uniq("√5 − √2",["√3","√7","√10"])
+      choices:["√5 − √2","√3","√7","√10"]
     },
-
-    // ② 乗法で根号の中を正しく計算できない
     {
       q:"√2 × √3 ＝ ?",
       ans:"√6",
-      c:uniq("√6",["√5","√2 ＋ √3","2√6"])
+      choices:["√6","√5","√2 ＋ √3","2√6"]
     },
     {
       q:"√3 × √3 ＝ ?",
       ans:"3",
-      c:uniq("3",["√6","9","±3"])
+      choices:["3","√6","9","±3"]
     },
-
-    // ③ 平方根は「±」ではないと理解できていない
     {
       q:"√25 ＝ ?",
       ans:"5",
-      c:uniq("5",["±5","−5","25"])
+      choices:["5","±5","−5","25"]
     },
     {
       q:"√49 ＝ ?",
       ans:"7",
-      c:uniq("7",["±7","−7","49"])
+      choices:["7","±7","−7","49"]
     },
     {
+      // ★重要：√36 の正答は必ず「6」
       q:"√36 ＝ ?",
       ans:"6",
-      c:uniq("6",["±6","−6","36","√36"])
+      choices:["6","±6","−6","36"]
     },
-
-    // ④ 「−√a」と「√(−a)」を混同する
     {
       q:"−√16 ＝ ?",
       ans:"−4",
-      c:uniq("−4",["4","±4","−16"])
+      choices:["−4","4","±4","−16"]
     },
     {
       q:"−√25 ＝ ?",
       ans:"−5",
-      c:uniq("−5",["5","±5","−25"])
+      choices:["−5","5","±5","−25"]
     },
-
-    // ⑤ √a² を a としてしまい、負の数の場合を考えない
     {
       q:"√((-3)²) ＝ ?",
       ans:"3",
-      c:uniq("3",["−3","9","±3"])
+      choices:["3","−3","9","±3"]
     },
     {
       q:"√((-5)²) ＝ ?",
       ans:"5",
-      c:uniq("5",["−5","25","±5"])
+      choices:["5","−5","25","±5"]
     },
-
-    // ⑥ √(a²) の計算で、平方根と平方を取り違える
     {
       q:"(√7)² ＝ ?",
       ans:"7",
-      c:uniq("7",["√14","49","±7"])
+      choices:["7","√14","49","±7"]
     },
     {
       q:"(√11)² ＝ ?",
       ans:"11",
-      c:uniq("11",["√121","121","±11"])
+      choices:["11","√121","121","±11"]
     },
-
-    // ⑦ 根号の簡単化で平方数を外に出せない
     {
       q:"√12 を簡単にすると？",
       ans:"2√3",
-      c:uniq("2√3",["3√2","√6","6√2"])
+      choices:["2√3","3√2","√6","6√2"]
     },
     {
       q:"√18 を簡単にすると？",
       ans:"3√2",
-      c:uniq("3√2",["2√3","√9","9√2"])
+      choices:["3√2","2√3","√9","9√2"]
     },
     {
       q:"√20 を簡単にすると？",
       ans:"2√5",
-      c:uniq("2√5",["5√2","4√5","√10"])
+      choices:["2√5","5√2","4√5","√10"]
     },
     {
       q:"√27 を簡単にすると？",
       ans:"3√3",
-      c:uniq("3√3",["√9","9√3","2√3"])
+      choices:["3√3","√9","9√3","2√3"]
     },
-
-    // ⑧ 係数を根号の中に入れるときの誤り
-    {
-      q:"2√3 ＝ √? の ? は？",
-      ans:"12",
-      c:uniq("12",["6","9","4"])
-    },
-    {
-      q:"3√2 ＝ √? の ? は？",
-      ans:"18",
-      c:uniq("18",["6","9","12"])
-    },
-
-    // ⑨ 同類根号でないものをまとめてしまう
     {
       q:"2√3 ＋ √2 ＝ ?",
       ans:"2√3 ＋ √2",
-      c:uniq("2√3 ＋ √2",["3√5","3√3","3√2"])
+      choices:["2√3 ＋ √2","3√5","3√3","3√2"]
     },
     {
       q:"√5 ＋ 2√5 ＝ ?",
       ans:"3√5",
-      c:uniq("3√5",["3√10","√25","2√5"])
+      choices:["3√5","3√10","√25","2√5"]
     },
     {
       q:"4√2 − √2 ＝ ?",
       ans:"3√2",
-      c:uniq("3√2",["3","√2","4√2"])
+      choices:["3√2","3","√2","4√2"]
     },
-
-    // ⑩ 分母の有理化で分子・分母の掛け方を間違える
     {
       q:"1/√2 を有理化すると？",
       ans:"√2/2",
-      c:uniq("√2/2",["1/2","√2","2√2"])
+      choices:["√2/2","1/2","√2","2√2"]
     },
     {
       q:"3/√5 を有理化すると？",
       ans:"3√5/5",
-      c:uniq("3√5/5",["3√5","3/5","√5/25"])
+      choices:["3√5/5","3√5","3/5","√5/25"]
     },
-
-    // ⑪ 平方根の意味を取り違える
     {
       q:"16の平方根は？",
       ans:"4 と −4",
-      c:uniq("4 と −4",["4","−4","±16"])
+      choices:["4 と −4","4","−4","±16"]
     },
     {
       q:"9の平方根は？",
       ans:"3 と −3",
-      c:uniq("3 と −3",["3","−3","±9"])
+      choices:["3 と −3","3","−3","±9"]
     }
   ];
-  return rand(questions);
+
+  const item = rand(questions);
+
+  // 4択の重複を除去し、正答を必ず含める。
+  const choices = [...new Set(item.choices)];
+  if(!choices.includes(item.ans)) choices[0] = item.ans;
+
+  // 正答の位置を毎回ランダムにする。
+  choices.sort(()=>Math.random()-0.5);
+
+  return {q:item.q, ans:item.ans, c:choices};
 }
 function make(m){if(m==="mixed")m=rand(modes);return({basic,compare,simplify,muldiv,addsub,rational,expression,product,mistake}[m])()}
 function stats(){$("stats").textContent="累計："+total+"問　｜　今日："+today+"問"}
@@ -285,6 +263,11 @@ function next(){
   qNo++;
   locked=false;
   current=make(mode);
+  // 正答が選択肢に存在することを最終確認
+  if(!current.c.includes(current.ans)){
+    current.c=[current.ans,...current.c.filter(x=>x!==current.ans)].slice(0,4);
+    current.c.sort(()=>Math.random()-.5);
+  }
   $("progress").textContent=qNo+" / 10";
   $("question").innerHTML=renderMath(current.q);
   $("feedback").textContent="";
