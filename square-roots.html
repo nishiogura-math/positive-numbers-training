@@ -21,9 +21,9 @@ h1{text-align:center;font-size:clamp(30px,6vw,48px);margin:10px 0 6px}
 .question{font-size:clamp(28px,6vw,44px);text-align:center;min-height:110px;display:flex;align-items:center;justify-content:center}
 .choices{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .choice{border:2px solid #dbe4f0;background:#fff;border-radius:14px;padding:16px 12px;min-height:64px;font-size:22px;cursor:pointer}
+.sqrt-math{font-size:1.05em;vertical-align:-0.08em}
 .choice.correct{border-color:#39a66a;background:#eaf8f0}.choice.wrong{border-color:#d95b5b;background:#fff0f0}
 .choice:disabled{cursor:default}
-.frac{display:inline-flex;flex-direction:column;vertical-align:middle;line-height:1.05;text-align:center;margin:0 .08em}.frac .num{border-bottom:2px solid currentColor;padding:0 .12em}.frac .den{padding:0 .12em}.root{display:inline-flex;align-items:flex-start}.root::before{content:"√";font-size:1.05em;line-height:.9}.root .radicand{border-top:2px solid currentColor;padding:0 .06em 0 .02em;margin-top:.03em}
 .answer-feedback{text-align:center;font-size:21px;font-weight:700;margin:14px 0 2px;min-height:30px}
 .result{text-align:center}.score{font-size:42px;font-weight:800;margin:8px}.bigtime{font-size:22px;color:#60708a}
 .actions{display:flex;gap:10px;justify-content:center;margin-top:20px}.action{border:0;border-radius:12px;padding:12px 18px;background:#315fce;color:white;cursor:pointer;font-weight:700}.secondary{background:#e9eef7;color:#172033}
@@ -72,95 +72,213 @@ const $=id=>document.getElementById(id), rand=a=>a[Math.floor(Math.random()*a.le
 function fmt(n){return n===1?"":n===-1?"−":String(n).replace("-","−")}
 function rad(n){for(let d=Math.floor(Math.sqrt(n));d>=2;d--)if(n%(d*d)===0){let inside=n/(d*d);return inside===1?fmt(d):fmt(d)+"√"+inside}return "√"+n}
 function term(c,n){if(c===0)return"0";let r=rad(n);if(!r.includes("√"))return fmt(c*Number(r.replace("−","-")));let m=r.match(/^([^√]*)√(.+)$/);let factor=m?Number((m[1]||"1").replace("−","-")):1;let inside=m?m[2]:n;let k=factor*c;return (k===1?"":k===-1?"−":fmt(k))+"√"+inside}
-function uniq(ans,ws){let a=[ans,...ws.filter(x=>x&&x!==ans)];["0","1","2","√2","√3","√5","2√2","2√3","3√2"].forEach(x=>{if(a.length<4&&!a.includes(x))a.push(x)});return a.slice(0,4).sort(()=>Math.random()-.5)}
-function basic(){let n=rand([1,4,9,16,25,36,49,64,81,100]),a=Math.sqrt(n);return{q:"√"+n,ans:""+a,c:uniq(""+a,["−"+a,"±"+a,""+n,""+(a+1)])}}
-function compare(){let a=rand([2,3,5,6,7,8]),b=rand([2,3,4]);let ans=Math.sqrt(a)>b?"√"+a+" ＞ "+b:Math.sqrt(a)<b?"√"+a+" ＜ "+b:"√"+a+" ＝ "+b;return{q:"√"+a+" と "+b+" の大小関係は？",ans,c:uniq(ans,["√"+a+" ＜ "+b,"√"+a+" ＝ "+b,"判断できない"])}}
+function uniq(ans,ws){
+  // 正答を必ず含め、同じ選択肢を作らず、最後にランダム配置する。
+  const a=[];
+  const add=x=>{
+    if(x!==undefined && x!==null && String(x)!=="" && !a.includes(String(x))){
+      a.push(String(x));
+    }
+  };
+  add(ans);
+  ws.forEach(add);
+  ["0","1","2","3","4","5","6","7","8","9","√2","√3","√5","2√2","2√3","3√2"].forEach(add);
+  return a.slice(0,4).sort(()=>Math.random()-.5);
+}
+function basic(){
+  let n=rand([1,4,9,16,25,36,49,64,81,100]),a=Math.sqrt(n);
+  return{q:"√"+n,ans:""+a,c:uniq(""+a,["−"+a,"±"+a,""+n,"√"+n,""+(a+1)])};
+}
+function compare(){
+  let a=rand([2,3,5,6,7,8]),b=rand([2,3,4]);
+  let ans=Math.sqrt(a)>b?"√"+a+" ＞ "+b:Math.sqrt(a)<b?"√"+a+" ＜ "+b:"√"+a+" ＝ "+b;
+  let choices=[
+    "√"+a+" ＞ "+b,
+    "√"+a+" ＜ "+b,
+    "√"+a+" ＝ "+b,
+    "判断できない"
+  ];
+  return{q:"√"+a+" と "+b+" の大小関係は？",ans,c:choices.sort(()=>Math.random()-.5)}
+}
 function simplify(){let n=rand([8,12,18,20,24,27,28,32,40,45,48,50,54,63,72,75]),ans=rad(n);return{q:"√"+n+" を簡単にすると？",ans,c:uniq(ans,["3√"+Math.max(1,Math.round(n/3)),"2√"+Math.max(1,Math.round(n/2)),"√"+n,"4√"+n])}}
 function muldiv(){let a=rand([2,3,5,6]),b=rand([2,3,5,6]),ans=rad(a*b);return{q:"√"+a+" × √"+b+" ＝ ?",ans,c:uniq(ans,["√"+(a+b),"√"+Math.abs(a-b),term(2,a*b),"√"+(a*b*b)])}}
 function addsub(){let n=rand([2,3,5,6,7]),a=rand([1,2,3,4]),b=rand([1,2,3]),s=rand([1,-1]),c=a+s*b,ans=term(c,n);return{q:term(a,n)+(s>0?" ＋ ":" − ")+term(b,n)+" ＝ ?",ans,c:uniq(ans,[term(c,n*n),term(a*b,n),term(Math.abs(c),n),term(a-s*b,n)])}}
-function gcd(a,b){while(b){let t=a%b;a=b;b=t}return Math.abs(a)}
-function rational(){
-  const n=rand([2,3,5,6,7,8,10,12]);
-  const c=rand([1,2,3,4,5]);
-
-  // c/√n = c√n/n を作り、分子・分母を最大公約数で約分。
-  // さらに √n の中から平方因子を外へ出し、最も簡単な形にする。
-  let numerator=c, denominator=n, rootInside=n;
-
-  const g=gcd(numerator,denominator);
-  numerator/=g;
-  denominator/=g;
-
-  for(let d=Math.floor(Math.sqrt(rootInside)); d>=2; d--){
-    if(rootInside%(d*d)===0){
-      numerator*=d;
-      rootInside/=d*d;
-      break;
-    }
-  }
-
-  let ans;
-  if(rootInside===1){
-    ans=fmt(numerator);
-    if(denominator!==1) ans+="/"+denominator;
-  }else{
-    const coef=numerator===1?"":fmt(numerator);
-    ans=coef+"√"+rootInside+(denominator===1?"":"/"+denominator);
-  }
-
-  // 「元の式」は正答と同値なので選択肢には入れない。
-  // 誤答はそれぞれ意味の異なる形にする。
-  const forgotDen=(c===1?"":c)+"√"+n;
-  const lostRoot=(c===1?"1":c)+"/"+n;
-  const wrongDen="√"+n+"/"+(n*n);
-  const wrongCoef=(c+1)+"√"+n;
-
-  return{
-    q:((c===1?"1":c)+"/√"+n)+" の分母を有理化すると？",
-    ans,
-    c:uniq(ans,[forgotDen,lostRoot,wrongDen,wrongCoef])
-  };
-}
-function expression(){
-  const n=rand([2,3,5,6]), a=rand([1,2,3]), b=rand([1,2,3]), sign=rand([1,-1]);
-  const c=a+sign*b;
-  const ans=term(c,n);
-  return{
-    q:term(a,n)+(sign>0?" ＋ ":" − ")+term(b,n)+" ＝ ?",
-    ans,
-    c:uniq(ans,[term(a+b,n*n),term(a*b,n),term(Math.abs(c),n)])
-  };
-}
-function product(){
-  const a=rand([2,3,5]), b=rand([2,3,5]);
-  const ans=rad(a*b);
-  return{
-    q:"√"+a+" × √"+b+" ＝ ?",
-    ans,
-    c:uniq(ans,["√"+(a+b),"√"+Math.abs(a-b),term(2,a*b),"√"+(a*b)])
-  };
-}
+function rational(){let n=rand([2,3,5,6,7]),c=rand([1,2,3]),ans=(c===1?"":c)+"√"+n+"/"+n;return{q:fmt(c)+"/√"+n+" の分母を有理化すると？",ans,c:uniq(ans,[fmt(c)+"/√"+n,fmt(c)+"√"+n, "√"+n+"/"+(n*n)])}}
+function expression(){return addsub()}
+function product(){let n=rand([2,3,5]),a=rand([1,2,3]),ans=term(a*n,n);return{q:fmt(a)+"√"+n+" × √"+n+" ＝ ?",ans,c:uniq(ans,[term(a,n),term(a,n*n),term(a*2,n)])}}
 function mistake(){
-  const n=rand([2,3,5,6]), ans="√"+(n*n);
-  return{
-    q:"√"+(n*n)+" ＝ ?",
-    ans,
-    c:uniq(ans,[String(n*n),"−"+n,"±"+n])
-  };
-}
-function renderMath(s){
-  s=String(s);
-  // 分母が根号の分数：1/√3、3/√5 など
-  s=s.replace(/(-?\d+)\/√(\d+)/g,(m,num,n)=>`<span class="frac"><span class="num">${num}</span><span class="den"><span class="root"><span class="radicand">${n}</span></span></span></span>`);
-  // 分母が整数の分数：√3/3、3√5/5 など
-  s=s.replace(/(-?)(\d*)√(\d+)\/(\d+)/g,(m,sign,coef,n,d)=>`<span class="frac"><span class="num">${sign}${coef||""}<span class="root"><span class="radicand">${n}</span></span></span><span class="den">${d}</span></span>`);
-  // 整数どうしの分数：4/10、1/3 など
-  s=s.replace(/(?<![\w])(-?\d+)\/(\d+)(?![\w])/g,(m,num,den)=>`<span class="frac"><span class="num">${num}</span><span class="den">${den}</span></span>`);
-  return s;
+  // 中学生によくある平方根の誤りを幅広く扱う。
+  // 各問題は「正しい答え」をansに固定し、uniq()で正答を必ず4択に含める。
+  const questions = [
+    // ① 加法・減法で根号の中を足してしまう
+    {
+      q:"√2 ＋ √3 ＝ ?",
+      ans:"√2 ＋ √3",
+      c:uniq("√2 ＋ √3",["√5","√6","2√5"])
+    },
+    {
+      q:"√5 − √2 ＝ ?",
+      ans:"√5 − √2",
+      c:uniq("√5 − √2",["√3","√7","√10"])
+    },
+
+    // ② 乗法で根号の中を正しく計算できない
+    {
+      q:"√2 × √3 ＝ ?",
+      ans:"√6",
+      c:uniq("√6",["√5","√2 ＋ √3","2√6"])
+    },
+    {
+      q:"√3 × √3 ＝ ?",
+      ans:"3",
+      c:uniq("3",["√6","9","±3"])
+    },
+
+    // ③ 平方根は「±」ではないと理解できていない
+    {
+      q:"√25 ＝ ?",
+      ans:"5",
+      c:uniq("5",["±5","−5","25"])
+    },
+    {
+      q:"√49 ＝ ?",
+      ans:"7",
+      c:uniq("7",["±7","−7","49"])
+    },
+    {
+      q:"√36 ＝ ?",
+      ans:"6",
+      c:uniq("6",["±6","−6","36","√36"])
+    },
+
+    // ④ 「−√a」と「√(−a)」を混同する
+    {
+      q:"−√16 ＝ ?",
+      ans:"−4",
+      c:uniq("−4",["4","±4","−16"])
+    },
+    {
+      q:"−√25 ＝ ?",
+      ans:"−5",
+      c:uniq("−5",["5","±5","−25"])
+    },
+
+    // ⑤ √a² を a としてしまい、負の数の場合を考えない
+    {
+      q:"√((-3)²) ＝ ?",
+      ans:"3",
+      c:uniq("3",["−3","9","±3"])
+    },
+    {
+      q:"√((-5)²) ＝ ?",
+      ans:"5",
+      c:uniq("5",["−5","25","±5"])
+    },
+
+    // ⑥ √(a²) の計算で、平方根と平方を取り違える
+    {
+      q:"(√7)² ＝ ?",
+      ans:"7",
+      c:uniq("7",["√14","49","±7"])
+    },
+    {
+      q:"(√11)² ＝ ?",
+      ans:"11",
+      c:uniq("11",["√121","121","±11"])
+    },
+
+    // ⑦ 根号の簡単化で平方数を外に出せない
+    {
+      q:"√12 を簡単にすると？",
+      ans:"2√3",
+      c:uniq("2√3",["3√2","√6","6√2"])
+    },
+    {
+      q:"√18 を簡単にすると？",
+      ans:"3√2",
+      c:uniq("3√2",["2√3","√9","9√2"])
+    },
+    {
+      q:"√20 を簡単にすると？",
+      ans:"2√5",
+      c:uniq("2√5",["5√2","4√5","√10"])
+    },
+    {
+      q:"√27 を簡単にすると？",
+      ans:"3√3",
+      c:uniq("3√3",["√9","9√3","2√3"])
+    },
+
+    // ⑧ 係数を根号の中に入れるときの誤り
+    {
+      q:"2√3 ＝ √? の ? は？",
+      ans:"12",
+      c:uniq("12",["6","9","4"])
+    },
+    {
+      q:"3√2 ＝ √? の ? は？",
+      ans:"18",
+      c:uniq("18",["6","9","12"])
+    },
+
+    // ⑨ 同類根号でないものをまとめてしまう
+    {
+      q:"2√3 ＋ √2 ＝ ?",
+      ans:"2√3 ＋ √2",
+      c:uniq("2√3 ＋ √2",["3√5","3√3","3√2"])
+    },
+    {
+      q:"√5 ＋ 2√5 ＝ ?",
+      ans:"3√5",
+      c:uniq("3√5",["3√10","√25","2√5"])
+    },
+    {
+      q:"4√2 − √2 ＝ ?",
+      ans:"3√2",
+      c:uniq("3√2",["3","√2","4√2"])
+    },
+
+    // ⑩ 分母の有理化で分子・分母の掛け方を間違える
+    {
+      q:"1/√2 を有理化すると？",
+      ans:"√2/2",
+      c:uniq("√2/2",["1/2","√2","2√2"])
+    },
+    {
+      q:"3/√5 を有理化すると？",
+      ans:"3√5/5",
+      c:uniq("3√5/5",["3√5","3/5","√5/25"])
+    },
+
+    // ⑪ 平方根の意味を取り違える
+    {
+      q:"16の平方根は？",
+      ans:"4 と −4",
+      c:uniq("4 と −4",["4","−4","±16"])
+    },
+    {
+      q:"9の平方根は？",
+      ans:"3 と −3",
+      c:uniq("3 と −3",["3","−3","±9"])
+    }
+  ];
+  return rand(questions);
 }
 function make(m){if(m==="mixed")m=rand(modes);return({basic,compare,simplify,muldiv,addsub,rational,expression,product,mistake}[m])()}
 function stats(){$("stats").textContent="累計："+total+"問　｜　今日："+today+"問"}
 function tm(ms){let s=Math.floor(ms/1000);return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0")}
+
+function renderMath(text){
+  // √の直後にある数字をMathMLの平方根に変換し、根号の上線を正しく表示する
+  const escaped = String(text)
+    .replace(/&/g,"&amp;")
+    .replace(/</g,"&lt;")
+    .replace(/>/g,"&gt;")
+    .replace(/"/g,"&quot;");
+  return escaped.replace(/√(\d+)/g,
+    '<math class="sqrt-math" display="inline"><msqrt><mn>$1</mn></msqrt></math>');
+}
+
 function start(){qNo=0;correct=0;locked=false;$("menu").classList.add("hidden");$("result").classList.add("hidden");$("game").classList.remove("hidden");$("timer").textContent="00:00";startTime=Date.now();clearInterval(timerId);timerId=setInterval(()=>{$("timer").textContent=tm(Date.now()-startTime)},200);next()}
 function next(){
   if(qNo>=10){finish();return;}
@@ -176,8 +294,8 @@ function next(){
     const b=document.createElement("button");
     b.type="button";
     b.className="choice";
-    b.dataset.value=c;
     b.innerHTML=renderMath(c);
+    b.dataset.answer=c;
     b.disabled=false;
     b.addEventListener("click",()=>answer(b,c));
     box.appendChild(b);
@@ -191,10 +309,10 @@ function answer(btn,c){
   if(ok)correct++;
   document.querySelectorAll(".choice").forEach(b=>{
     b.disabled=true;
-    if(b.dataset.value===current.ans)b.classList.add("correct");
+    if(b.dataset.answer===current.ans)b.classList.add("correct");
   });
   if(!ok)btn.classList.add("wrong");
-  $("feedback").textContent=ok?"正解！":"正答："+current.ans;
+  $("feedback").innerHTML=ok?"正解！":"正答："+renderMath(current.ans);
   total++;today++;
   localStorage.setItem("sqrt_total",total);
   localStorage.setItem(todayKey,today);
@@ -204,7 +322,19 @@ function answer(btn,c){
   },1000);
 }
 function finish(){clearInterval(timerId);$("game").classList.add("hidden");$("result").classList.remove("hidden");$("score").textContent=correct;$("finalTime").textContent=tm(Date.now()-startTime)}
-document.querySelectorAll(".mode").forEach(b=>b.onclick=()=>{mode=b.dataset.mode;start()});$("retry").onclick=()=>{start()};$("back").onclick=()=>{$("result").classList.add("hidden");$("game").classList.add("hidden");$("menu").classList.remove("hidden");stats()};stats()
+document.querySelectorAll(".mode").forEach(b=>b.onclick=()=>{
+  mode=b.dataset.mode;
+  start();
+});
+$("retry").onclick=()=>{
+  start();
+};
+$("back").onclick=()=>{
+  $("result").classList.add("hidden");
+  $("game").classList.add("hidden");
+  $("menu").classList.remove("hidden");
+  stats();
+};stats()
 </script>
 </body>
 </html>
